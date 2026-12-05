@@ -738,4 +738,117 @@ $('send').onclick=()=>{
   c.title=text.slice(0,35)||'Изображения';
  }
 
- c.messages.push
+({role:'assistant',text:'Сообщение сохранено. Подключение ИИ-модели пока не настроено.'});
+
+c.updatedAt=Date.now();
+attachments=[];
+$('prompt').value='';
+$('files').value='';
+$('attach').textContent='＋';
+
+save();
+render();
+};
+
+$('prompt').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  $('send').click();
+ }
+});
+
+function renderArchive(){
+ const list=$('archiveList');
+ list.innerHTML='';
+
+ const archived=chats.filter(c=>c.archived);
+
+ if(!archived.length){
+  list.innerHTML='<div class="archive-empty">Архив пока пуст</div>';
+  return;
+ }
+
+ archived.forEach(c=>{
+  const item=document.createElement('div');
+  item.className='archive-item';
+
+  const name=document.createElement('button');
+  name.className='archive-item-name';
+  name.textContent=c.title;
+  name.onclick=()=>{
+   current=c.id;
+   previewOnly=true;
+   $('archiveBackdrop').classList.remove('open');
+   render();
+  };
+
+  const actions=document.createElement('div');
+  actions.className='archive-item-actions';
+
+  const restore=document.createElement('button');
+  restore.textContent='Вернуть';
+  restore.onclick=()=>{
+   c.archived=false;
+   save();
+   render();
+   renderArchive();
+  };
+
+  const del=document.createElement('button');
+  del.textContent='Удалить';
+  del.onclick=()=>{
+   openChatDialog('Удалить историю?',
+    'История будет удалена без возможности восстановления.',
+    ()=>{
+     chats=chats.filter(x=>x.id!==c.id);
+     save();
+     render();
+     renderArchive();
+    },'Удалить');
+  };
+
+  actions.append(restore,del);
+  item.append(name,actions);
+  list.append(item);
+ });
+}
+
+$('export').onclick=()=>{
+ renderArchive();
+ $('archiveBackdrop').classList.add('open');
+};
+
+$('closeArchive').onclick=()=>{
+ $('archiveBackdrop').classList.remove('open');
+};
+
+$('archiveDone').onclick=()=>{
+ $('archiveBackdrop').classList.remove('open');
+};
+
+$('backupExport').onclick=()=>{
+ const blob=new Blob(
+  [JSON.stringify(chats,null,2)],
+  {type:'application/json'}
+ );
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='Iriska-Ai-history.json';
+ a.click();
+ URL.revokeObjectURL(url);
+};
+
+$('about').onclick=()=>{
+ openChatDialog(
+  'Iriska.Ai',
+  'Твоё личное пространство для диалогов. Истории сохраняются в браузере. Для ответов ИИ необходимо подключить модель.',
+  null,
+  'Понятно'
+ );
+};
+
+render();
+</script>
+</body>
+</html>
